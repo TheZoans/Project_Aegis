@@ -1,0 +1,39 @@
+{
+  "source": "snapshot",
+  "synthetic": true,
+  "note": "Illustrative pre-deployment examples, not real AWS incidents. Replaced by scripts/benchmark.py exports in Stage 4/5.",
+  "generated_at": "2026-12-08T00:00:00Z",
+  "count": 3,
+  "incidents": [
+    {
+      "incident_id": "example-0003",
+      "detected_at": "2026-12-08T00:02:00.000Z",
+      "remediated_at": null,
+      "total_latency_ms": null,
+      "api_event": "AuthorizeSecurityGroupIngress",
+      "offending_rule_summary": "remediation failed (see internal error_details)",
+      "policy_version": "unknown",
+      "status": "REMEDIATION_FAILED"
+    },
+    {
+      "incident_id": "example-0002",
+      "detected_at": "2026-12-08T00:01:00.000Z",
+      "remediated_at": "2026-12-08T00:01:00.000Z",
+      "total_latency_ms": null,
+      "api_event": "AuthorizeSecurityGroupIngress",
+      "offending_rule_summary": "no prohibited ingress (2 rules evaluated)",
+      "policy_version": "1.0.0",
+      "status": "NO_VIOLATION"
+    },
+    {
+      "incident_id": "example-0001",
+      "detected_at": "2026-12-08T00:00:00.000Z",
+      "remediated_at": "2026-12-08T00:00:00.000Z",
+      "total_latency_ms": null,
+      "api_event": "AuthorizeSecurityGroupIngress",
+      "offending_rule_summary": "tcp/22 from 0.0.0.0/0 [DENY-PUBLIC-ADMIN-PORTS]",
+      "policy_version": "1.0.0",
+      "status": "VERIFIED_REMEDIATED"
+    }
+  ]
+}

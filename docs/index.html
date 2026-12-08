@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://*.on.aws; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Project Aegis v3 — Self-Healing Security Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>Project Aegis v3</h1>
+    <p class="sub">Policy-driven self-healing for <code>aegis-target-sg</code> · read-only sanitized view</p>
+  </div>
+  <span id="source-badge" class="badge loading" role="status">CONNECTING…</span>
+</header>
+
+<main>
+  <h2>Benchmark</h2>
+  <div class="cards">
+    <div class="card"><div class="label">Sample size</div><div class="value" id="b-n">—</div></div>
+    <div class="card"><div class="label">Region</div><div class="value" id="b-region">—</div></div>
+    <div class="card"><div class="label">p50 latency</div><div class="value" id="b-p50">—</div></div>
+    <div class="card"><div class="label">p95 latency</div><div class="value" id="b-p95">—</div></div>
+    <div class="card"><div class="label">Max latency</div><div class="value" id="b-max">—</div></div>
+    <div class="card"><div class="label">Success rate</div><div class="value" id="b-success">—</div></div>
+  </div>
+  <p class="note" id="b-note">Observed prototype measurements, not an SLA.</p>
+
+  <h2>Architecture</h2>
+  <div class="panel">
+    <svg viewBox="0 0 980 260" width="100%" role="img" aria-label="Aegis architecture diagram">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#58a6ff"/>
+        </marker>
+      </defs>
+      <rect class="box" x="10" y="40" width="140" height="56" rx="8"/><text x="80" y="64" text-anchor="middle">aegis-target-sg</text><text x="80" y="82" text-anchor="middle">ingress change</text>
+      <rect class="box" x="190" y="40" width="140" height="56" rx="8"/><text x="260" y="64" text-anchor="middle">CloudTrail</text><text x="260" y="82" text-anchor="middle">mgmt write events</text>
+      <rect class="box" x="370" y="40" width="140" height="56" rx="8"/><text x="440" y="64" text-anchor="middle">EventBridge rule</text><text x="440" y="82" text-anchor="middle">SG-ID filtered</text>
+      <rect class="box" x="550" y="40" width="160" height="56" rx="8"/><text x="630" y="64" text-anchor="middle">Remediator Lambda</text><text x="630" y="82" text-anchor="middle">policy + lease</text>
+      <rect class="box" x="760" y="40" width="200" height="56" rx="8"/><text x="860" y="64" text-anchor="middle">DynamoDB aegis-incidents</text><text x="860" y="82" text-anchor="middle">GSI_Chronological</text>
+      <rect class="box" x="370" y="170" width="140" height="56" rx="8"/><text x="440" y="194" text-anchor="middle">aegis-eventbridge</text><text x="440" y="212" text-anchor="middle">-dlq (SQS)</text>
+      <rect class="box" x="550" y="170" width="160" height="56" rx="8"/><text x="630" y="194" text-anchor="middle">aegis-lambda-</text><text x="630" y="212" text-anchor="middle">failure-dlq (SQS)</text>
+      <rect class="box" x="760" y="170" width="200" height="56" rx="8"/><text x="860" y="194" text-anchor="middle">Read API (Function URL)</text><text x="860" y="212" text-anchor="middle">GET only → this page</text>
+      <path class="arrow" d="M150,68 H186"/>
+      <path class="arrow" d="M330,68 H366"/>
+      <path class="arrow" d="M510,68 H546"/>
+      <path class="arrow" d="M710,68 H756"/>
+      <path class="arrow" d="M630,40 V18 H80 V36"/><text x="355" y="14" text-anchor="middle">revoke by SecurityGroupRuleId + verify</text>
+      <path class="arrow dlq" d="M440,96 V166"/>
+      <path class="arrow dlq" d="M630,96 V166"/>
+      <path class="arrow" d="M860,96 V166"/>
+    </svg>
+  </div>
+
+  <h2>Incident log</h2>
+  <div class="panel">
+    <table>
+      <thead>
+      <tr><th>Status</th><th>Detected (UTC)</th><th>Remediated (UTC)</th><th>Latency</th><th>API event</th><th>Rule summary</th><th>Policy</th><th>Incident</th></tr>
+      </thead>
+      <tbody id="incidents"><tr><td colspan="8">Loading…</td></tr></tbody>
+    </table>
+    <p class="note" id="i-note"></p>
+  </div>
+</main>
+
+<footer>
+  Sanitized public fields only: actor ARNs, source IPs, lease tokens and internal errors are never exposed.
+  Live data comes from a read-only Lambda Function URL; if it is unreachable the page falls back to a committed snapshot.
+</footer>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

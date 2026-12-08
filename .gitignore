@@ -1,0 +1,25 @@
+# Terraform state and local working files (never commit)
+*.tfstate
+*.tfstate.*
+*.tfstate*
+.terraform/
+.terraform.lock.hcl.bak
+crash.log
+crash.*.log
+*.tfvars
+!*.tfvars.example
+terraform/build/
+*.tfplan
+tfplan*
+
+# Secrets
+*.pem
+.env
+.env.*
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage

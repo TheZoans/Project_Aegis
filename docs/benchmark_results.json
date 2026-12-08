@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "status": "PENDING",
+  "note": "Placeholder. No live benchmark has been run yet. Populated by scripts/benchmark.py --mode full in Stage 5.",
+  "generated_at": null,
+  "region": null,
+  "mode": null,
+  "sample_size": 0,
+  "test_conditions": null,
+  "latency_ms": {"total": {"n": 0, "min": null, "p50": null, "p95": null, "max": null}},
+  "invocations": {"cold": null, "warm": null},
+  "throttles": null,
+  "rates": {"success": null, "failure": null, "missed": null},
+  "suites": {}
+}
