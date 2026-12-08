@@ -60,4 +60,4 @@ jobs:
       - run: pip-audit -r requirements-dev.txt
       - run: pytest
         env:
-          AWS_DEFAULT_REGION: us-east-1
+          AWS_DEFAULT_REGION: eu-north-1

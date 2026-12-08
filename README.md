@@ -223,7 +223,7 @@ terraform destroy            # S3 bucket uses force_destroy; SG uses revoke_rule
 ```
 Then confirm that nothing billable remains (expected output is empty or "not found"):
 ```bash
-R=us-east-1   # your region
+R=eu-north-1   # your region
 aws cloudtrail describe-trails --region $R --query "trailList[?starts_with(Name,'aegis')].Name"
 aws s3api list-buckets --query "Buckets[?starts_with(Name,'aegis-cloudtrail')].Name"
 aws lambda list-functions --region $R --query "Functions[?starts_with(FunctionName,'aegis')].FunctionName"
