@@ -4,7 +4,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.70"
+      version = "~> 6.0"
     }
     archive = {
       source  = "hashicorp/archive"
@@ -37,7 +37,7 @@ data "aws_vpc" "selected" {
 locals {
   account_id = data.aws_caller_identity.current.account_id
   partition  = data.aws_partition.current.partition
-  region     = data.aws_region.current.name
+  region     = data.aws_region.current.region
 
   incidents_table_name  = "${var.name_prefix}-incidents"
   remediator_name       = "${var.name_prefix}-remediator"

@@ -53,7 +53,7 @@ QUICK_CASES = [
     case("ipv4-ssh-public", "tcp", 22, 22, VR, cidr="0.0.0.0/0"),
     case("ipv6-rdp-public", "tcp", 3389, 3389, VR, cidr6="::/0"),
     case("range-20-25-public", "tcp", 20, 25, VR, cidr="0.0.0.0/0"),
-    case("https-public-allowed", "tcp", 443, 443, NV, cidr="0.0.0.0/0"),
+    case("public-8443-allowed", "tcp", 8443, 8443, NV, cidr="0.0.0.0/0"),
     case("corp-ssh-exception", "tcp", 22, 22, NV, cidr="203.0.113.0/24"),
 ]
 
@@ -68,7 +68,7 @@ EDGE_CASES = [
     case("range-3000-4000-ipv6", "tcp", 3000, 4000, VR, cidr6="::/0"),
     case("all-protocols-public", "-1", None, None, VR, cidr="0.0.0.0/0"),
     case("all-protocols-private", "-1", None, None, VR, cidr="10.20.0.0/16"),
-    case("https-public", "tcp", 443, 443, NV, cidr="0.0.0.0/0"),
+    case("public-8443", "tcp", 8443, 8443, NV, cidr="0.0.0.0/0"),
     case("corp-ssh-exception", "tcp", 22, 22, NV, cidr="203.0.113.0/24"),
     case("adjacent-23-24", "tcp", 23, 24, NV, cidr="0.0.0.0/0"),
     case("adjacent-3390", "tcp", 3390, 3390, NV, cidr="0.0.0.0/0"),

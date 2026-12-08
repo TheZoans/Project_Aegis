@@ -141,3 +141,13 @@ resource "aws_lambda_function_url" "read_api" {
     max_age        = 300
   }
 }
+
+# Since Oct 2025 a public Function URL also needs lambda:InvokeFunction; the condition limits it to calls via the URL.
+resource "aws_lambda_permission" "read_api_url_invoke" {
+  #checkov:skip=CKV_AWS_301:Public by design (read-only sanitized API); invoked_via_function_url limits it to the Function URL.
+  statement_id             = "FunctionURLInvokeAllowPublicAccess"
+  action                   = "lambda:InvokeFunction"
+  function_name            = aws_lambda_function.read_api.function_name
+  principal                = "*"
+  invoked_via_function_url = true
+}

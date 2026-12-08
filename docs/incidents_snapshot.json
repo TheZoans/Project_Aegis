@@ -1,37 +1,87 @@
 {
   "source": "snapshot",
-  "synthetic": true,
-  "note": "Illustrative pre-deployment examples, not real AWS incidents. Replaced by scripts/benchmark.py exports in Stage 4/5.",
-  "generated_at": "2026-12-08T00:00:00Z",
-  "count": 3,
+  "synthetic": false,
+  "generated_at": "2026-12-08T23:12:05.067Z",
+  "region": "eu-north-1",
+  "count": 8,
   "incidents": [
     {
-      "incident_id": "example-0003",
-      "detected_at": "2026-12-08T00:02:00.000Z",
-      "remediated_at": null,
-      "total_latency_ms": null,
+      "incident_id": "cef59fcf-4781-4bfe-aa24-949bdc36ee24",
+      "detected_at": "2026-12-08T23:11:59.000Z",
+      "remediated_at": "2026-12-08T23:12:02.539Z",
+      "total_latency_ms": 3539,
       "api_event": "AuthorizeSecurityGroupIngress",
-      "offending_rule_summary": "remediation failed (see internal error_details)",
-      "policy_version": "unknown",
-      "status": "REMEDIATION_FAILED"
+      "offending_rule_summary": "no prohibited ingress (2 rules evaluated; exceptions: EXC-CORP-VPN-SSH)",
+      "policy_version": "1.0.0",
+      "status": "NO_VIOLATION"
     },
     {
-      "incident_id": "example-0002",
-      "detected_at": "2026-12-08T00:01:00.000Z",
-      "remediated_at": "2026-12-08T00:01:00.000Z",
-      "total_latency_ms": null,
+      "incident_id": "217c8de7-a800-4203-bbee-2513353aef68",
+      "detected_at": "2026-12-08T23:11:55.000Z",
+      "remediated_at": "2026-12-08T23:11:58.305Z",
+      "total_latency_ms": 3305,
       "api_event": "AuthorizeSecurityGroupIngress",
       "offending_rule_summary": "no prohibited ingress (2 rules evaluated)",
       "policy_version": "1.0.0",
       "status": "NO_VIOLATION"
     },
     {
-      "incident_id": "example-0001",
-      "detected_at": "2026-12-08T00:00:00.000Z",
-      "remediated_at": "2026-12-08T00:00:00.000Z",
-      "total_latency_ms": null,
+      "incident_id": "735162f5-19f6-418a-8840-2fa2b13270e5",
+      "detected_at": "2026-12-08T23:11:47.000Z",
+      "remediated_at": "2026-12-08T23:11:53.687Z",
+      "total_latency_ms": 6687,
+      "api_event": "AuthorizeSecurityGroupIngress",
+      "offending_rule_summary": "tcp/20-25 from 0.0.0.0/0 [DENY-PUBLIC-ADMIN-PORTS]",
+      "policy_version": "1.0.0",
+      "status": "VERIFIED_REMEDIATED"
+    },
+    {
+      "incident_id": "14660cf4-752c-45d3-b2b4-bded5ee068dc",
+      "detected_at": "2026-12-08T23:11:42.000Z",
+      "remediated_at": "2026-12-08T23:11:45.967Z",
+      "total_latency_ms": 3967,
+      "api_event": "AuthorizeSecurityGroupIngress",
+      "offending_rule_summary": "tcp/3389 from ::/0 [DENY-PUBLIC-ADMIN-PORTS]",
+      "policy_version": "1.0.0",
+      "status": "VERIFIED_REMEDIATED"
+    },
+    {
+      "incident_id": "73f82f08-6501-435e-a575-36f915851333",
+      "detected_at": "2026-12-08T23:11:37.000Z",
+      "remediated_at": "2026-12-08T23:11:40.632Z",
+      "total_latency_ms": 3632,
       "api_event": "AuthorizeSecurityGroupIngress",
       "offending_rule_summary": "tcp/22 from 0.0.0.0/0 [DENY-PUBLIC-ADMIN-PORTS]",
+      "policy_version": "1.0.0",
+      "status": "VERIFIED_REMEDIATED"
+    },
+    {
+      "incident_id": "0238557e-ac81-45de-85d4-2de61a44d897",
+      "detected_at": "2026-12-08T23:09:26.000Z",
+      "remediated_at": "2026-12-08T23:09:30.209Z",
+      "total_latency_ms": 4209,
+      "api_event": "AuthorizeSecurityGroupIngress",
+      "offending_rule_summary": "no prohibited ingress (1 rules evaluated)",
+      "policy_version": "1.0.0",
+      "status": "NO_VIOLATION"
+    },
+    {
+      "incident_id": "79ff73de-26db-447c-b591-71a68fb0f4b7",
+      "detected_at": "2026-12-08T23:09:21.000Z",
+      "remediated_at": "2026-12-08T23:09:25.330Z",
+      "total_latency_ms": 4330,
+      "api_event": "AuthorizeSecurityGroupIngress",
+      "offending_rule_summary": "tcp/20-25 from 0.0.0.0/0 [DENY-PUBLIC-ADMIN-PORTS]",
+      "policy_version": "1.0.0",
+      "status": "VERIFIED_REMEDIATED"
+    },
+    {
+      "incident_id": "a0119083-d27a-42ad-92dc-d177ef8dbba3",
+      "detected_at": "2026-12-08T23:09:15.000Z",
+      "remediated_at": "2026-12-08T23:09:19.676Z",
+      "total_latency_ms": 4676,
+      "api_event": "AuthorizeSecurityGroupIngress",
+      "offending_rule_summary": "tcp/3389 from ::/0 [DENY-PUBLIC-ADMIN-PORTS]; tcp/22 from 0.0.0.0/0 [DENY-PUBLIC-ADMIN-PORTS]",
       "policy_version": "1.0.0",
       "status": "VERIFIED_REMEDIATED"
     }

@@ -7,6 +7,7 @@ resource "aws_cloudwatch_event_rule" "sg_changes" {
     "detail-type" = ["AWS API Call via CloudTrail"]
     detail = {
       eventSource = ["ec2.amazonaws.com"]
+      errorCode   = [{ exists = false }]
       "$or" = [
         {
           eventName         = ["AuthorizeSecurityGroupIngress"]

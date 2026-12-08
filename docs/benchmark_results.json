@@ -1,15 +1,92 @@
 {
   "schema_version": "1.0",
-  "status": "PENDING",
-  "note": "Placeholder. No live benchmark has been run yet. Populated by scripts/benchmark.py --mode full in Stage 5.",
-  "generated_at": null,
-  "region": null,
-  "mode": null,
-  "sample_size": 0,
-  "test_conditions": null,
-  "latency_ms": {"total": {"n": 0, "min": null, "p50": null, "p95": null, "max": null}},
-  "invocations": {"cold": null, "warm": null},
-  "throttles": null,
-  "rates": {"success": null, "failure": null, "missed": null},
-  "suites": {}
+  "status": "MEASURED",
+  "mode": "quick",
+  "region": "eu-north-1",
+  "generated_at": "2026-12-08T23:12:04.101Z",
+  "started_at": "2026-12-08T23:11:34.753Z",
+  "sample_size": 5,
+  "test_conditions": "Sequential runs against one aegis-target-sg; one change in flight at a time; remediator concurrency unreserved (account quota 10); CloudTrail eventTime has 1 s granularity; client and AWS clocks not synchronized. Observed prototype numbers, not an SLA.",
+  "latency_ms": {
+    "total": {
+      "n": 5,
+      "min": 4062,
+      "p50": 4626,
+      "p95": 7311.6,
+      "max": 7767
+    },
+    "api_to_cloudtrail": {
+      "n": 5,
+      "min": -543,
+      "p50": -174,
+      "p95": 147.4,
+      "max": 199
+    },
+    "eventbridge_to_lambda": {
+      "n": 5,
+      "min": 2967,
+      "p50": 3215,
+      "p95": 5285.2,
+      "max": 5785
+    },
+    "lambda_exec": {
+      "n": 5,
+      "min": 315,
+      "p50": 664,
+      "p95": 857.0,
+      "max": 901
+    },
+    "cloudtrail_to_dynamodb_terminal": {
+      "n": 5,
+      "min": 3305,
+      "p50": 3632,
+      "p95": 6143.0,
+      "max": 6687
+    },
+    "api_to_dynamodb_observed": {
+      "n": 5,
+      "min": 4062,
+      "p50": 4433,
+      "p95": 7117.0,
+      "max": 7574
+    },
+    "api_to_verified_rule_removal": {
+      "n": 3,
+      "min": 4626,
+      "p50": 5490,
+      "p95": 7539.3,
+      "max": 7767
+    }
+  },
+  "invocations": {
+    "cold": 0,
+    "warm": 5
+  },
+  "throttles": 0,
+  "lambda_metrics": {
+    "invocations": 2,
+    "throttles": 0,
+    "errors": 0
+  },
+  "retries_observed": 0,
+  "rates": {
+    "success": 1.0,
+    "failure": 0.0,
+    "missed": 0.0
+  },
+  "suites": {
+    "quick": {
+      "n": 5,
+      "passed": 5
+    }
+  },
+  "infrastructure_checks": {
+    "aegis-eventbridge-dlq_retention_14d": true,
+    "aegis-lambda-failure-dlq_retention_14d": true,
+    "lambda_max_retry_2": true,
+    "lambda_on_failure_dlq": true,
+    "remediator_reserved_concurrency": "unreserved",
+    "eventbridge_target_dlq": true,
+    "target_sg_ingress_rule_count": 1
+  }
 }
