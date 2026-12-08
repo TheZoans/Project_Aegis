@@ -1,72 +1,72 @@
 {
   "schema_version": "1.0",
   "status": "MEASURED",
-  "mode": "quick",
+  "mode": "full",
   "region": "eu-north-1",
-  "generated_at": "2026-12-08T23:12:04.101Z",
-  "started_at": "2026-12-08T23:11:34.753Z",
-  "sample_size": 5,
+  "generated_at": "2026-12-08T23:28:54.450Z",
+  "started_at": "2026-12-08T23:16:34.251Z",
+  "sample_size": 100,
   "test_conditions": "Sequential runs against one aegis-target-sg; one change in flight at a time; remediator concurrency unreserved (account quota 10); CloudTrail eventTime has 1 s granularity; client and AWS clocks not synchronized. Observed prototype numbers, not an SLA.",
   "latency_ms": {
     "total": {
-      "n": 5,
-      "min": 4062,
-      "p50": 4626,
-      "p95": 7311.6,
-      "max": 7767
+      "n": 100,
+      "min": 3076,
+      "p50": 4284.5,
+      "p95": 5460.3,
+      "max": 6596
     },
     "api_to_cloudtrail": {
-      "n": 5,
-      "min": -543,
-      "p50": -174,
-      "p95": 147.4,
-      "max": 199
+      "n": 100,
+      "min": -674,
+      "p50": -169.0,
+      "p95": 317.1,
+      "max": 392
     },
     "eventbridge_to_lambda": {
-      "n": 5,
-      "min": 2967,
-      "p50": 3215,
-      "p95": 5285.2,
-      "max": 5785
+      "n": 100,
+      "min": 1347,
+      "p50": 2917.0,
+      "p95": 4011.0,
+      "max": 4483
     },
     "lambda_exec": {
-      "n": 5,
-      "min": 315,
-      "p50": 664,
-      "p95": 857.0,
-      "max": 901
+      "n": 100,
+      "min": 644,
+      "p50": 719.0,
+      "p95": 1063.0,
+      "max": 1153
     },
     "cloudtrail_to_dynamodb_terminal": {
-      "n": 5,
-      "min": 3305,
-      "p50": 3632,
-      "p95": 6143.0,
-      "max": 6687
+      "n": 100,
+      "min": 2045,
+      "p50": 3732.5,
+      "p95": 4711.0,
+      "max": 5236
     },
     "api_to_dynamodb_observed": {
-      "n": 5,
-      "min": 4062,
-      "p50": 4433,
-      "p95": 7117.0,
-      "max": 7574
+      "n": 100,
+      "min": 2883,
+      "p50": 4092.5,
+      "p95": 5263.1,
+      "max": 6400
     },
     "api_to_verified_rule_removal": {
-      "n": 3,
-      "min": 4626,
-      "p50": 5490,
-      "p95": 7539.3,
-      "max": 7767
+      "n": 100,
+      "min": 3076,
+      "p50": 4284.5,
+      "p95": 5460.3,
+      "max": 6596
     }
   },
   "invocations": {
     "cold": 0,
-    "warm": 5
+    "warm": 100
   },
   "throttles": 0,
   "lambda_metrics": {
-    "invocations": 2,
+    "invocations": 146,
     "throttles": 0,
-    "errors": 0
+    "errors": 12
   },
   "retries_observed": 0,
   "rates": {
@@ -75,9 +75,21 @@
     "missed": 0.0
   },
   "suites": {
-    "quick": {
-      "n": 5,
-      "passed": 5
+    "benchmark": {
+      "n": 100,
+      "passed": 100
+    },
+    "policy_edge_cases": {
+      "n": 15,
+      "passed": 15
+    },
+    "duplicate_events": {
+      "n": 10,
+      "passed": 10
+    },
+    "controlled_failure_injection": {
+      "n": 10,
+      "passed": 10
     }
   },
   "infrastructure_checks": {

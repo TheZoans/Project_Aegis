@@ -30,7 +30,7 @@ Aegis watches one Security Group (`aegis-target-sg`). If someone adds an ingress
  CloudTrail (1 trail, management events, WriteOnly, log validation) ──► S3 (BPA, SSE-S3, 7-day lifecycle)
         │
         ▼
- EventBridge rule (pattern filtered on the exact sg-xxxxxxxx ID)
+ EventBridge rule (exact sg-xxxxxxxx ID; failed API calls with errorCode dropped)
         │  retry 3x / 15 min ──── delivery failure ──► SQS aegis-eventbridge-dlq (14 d)
         ▼
  Lambda aegis-remediator (py3.12, 256 MB, 30 s, concurrency unreserved*)
@@ -112,7 +112,7 @@ The remediator's concurrency is currently unreserved (see [Concurrency quota tra
 - It runs `Query` on `GSI_Chronological` with `ScanIndexForward=false`, a `ProjectionExpression` of public fields, and a server-side whitelist. The IAM role may only `dynamodb:Query` the **index ARN**. It cannot read the base table, which holds `actor_arn` and `source_ip`.
 - It returns only `incident_id`, `detected_at`, `remediated_at`, `total_latency_ms`, `api_event`, `offending_rule_summary`, `policy_version`, and `status`. Errors return a generic `{"error": "Internal error"}`.
 
-Dashboard (`docs/`): plain HTML, CSS, and JS with no third-party scripts, a strict CSP (`connect-src 'self' https://*.on.aws`), and all values rendered via `textContent`. After deploy, set `apiUrl` in `docs/config.js` from `terraform output -raw read_api_url`. The badge shows **LIVE AWS API** when the API answers within 4 s and **OFFLINE SNAPSHOT** otherwise. In the offline case the page loads `docs/incidents_snapshot.json`. Before the first live run, the committed snapshot holds clearly labeled **synthetic** examples, and `benchmark_results.json` is `PENDING` with no numbers.
+Dashboard (`docs/`): plain HTML, CSS, and JS with no third-party scripts, a strict CSP (`connect-src 'self' https://*.on.aws`), and all values rendered via `textContent`. `apiUrl` in `docs/config.js` holds the deployed Function URL (`terraform output -raw read_api_url`); a public Function URL needs both `lambda:InvokeFunctionUrl` and `lambda:InvokeFunction` (the latter scoped with `invoked_via_function_url`). The badge shows **LIVE AWS API** when the API answers within 4 s and **OFFLINE SNAPSHOT** otherwise. In the offline case the page loads `docs/incidents_snapshot.json`. Both JSON files are exported by `scripts/benchmark.py` from the live stack (sanitized, public fields only).
 
 ## Cost guardrails
 

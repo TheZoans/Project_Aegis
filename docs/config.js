@@ -1,5 +1,5 @@
-// Set after Stage 4 from `terraform output -raw read_api_url`. Empty = offline snapshot only.
+// Live read API (Lambda Function URL). Empty = offline snapshot only.
 window.AEGIS_CONFIG = {
-  apiUrl: "",
+  apiUrl: "https://gbhkgcwem2axyhucmyrdytxbfe0tpbrt.lambda-url.eu-north-1.on.aws/",
   apiTimeoutMs: 4000,
 };

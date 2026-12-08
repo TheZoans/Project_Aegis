@@ -1,1 +1,1 @@
-Static dashboard for GitHub Pages (Settings → Pages → Deploy from branch → `/docs`). Set `apiUrl` in `config.js` to the Function URL after deploying.
+Static dashboard for GitHub Pages (Settings → Pages → Deploy from branch → `/docs`). `apiUrl` in `config.js` points at the live Function URL; the page falls back to the JSON snapshots when it is unreachable.
