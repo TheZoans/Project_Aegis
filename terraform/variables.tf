@@ -63,3 +63,15 @@ variable "lease_seconds" {
     error_message = "lease_seconds must be greater than the 30s remediator timeout."
   }
 }
+
+variable "remediator_reserved_concurrency" {
+  description = "Reserved concurrency for the remediator (-1 = unreserved). Set to 1 once the account Lambda quota allows >= 10 unreserved."
+  type        = number
+  default     = -1
+}
+
+variable "read_api_reserved_concurrency" {
+  description = "Reserved concurrency for the read API (-1 = unreserved). Set to 2 once the account Lambda quota allows >= 10 unreserved."
+  type        = number
+  default     = -1
+}

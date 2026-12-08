@@ -336,7 +336,7 @@ def verify_infrastructure(aws):
     checks["lambda_max_retry_2"] = cfg.get("MaximumRetryAttempts") == 2
     checks["lambda_on_failure_dlq"] = "lambda-failure-dlq" in json.dumps(cfg.get("DestinationConfig", {}))
     conc = aws.lam.get_function_concurrency(FunctionName=aws.function)
-    checks["remediator_reserved_concurrency_1"] = conc.get("ReservedConcurrentExecutions") == 1
+    checks["remediator_reserved_concurrency"] = conc.get("ReservedConcurrentExecutions", "unreserved")
     targets = aws.events.list_targets_by_rule(Rule=aws.rule_name)["Targets"]
     checks["eventbridge_target_dlq"] = any("eventbridge-dlq" in t.get("DeadLetterConfig", {}).get("Arn", "") for t in targets)
     rules = aws.ec2.describe_security_group_rules(Filters=[{"Name": "group-id", "Values": [aws.sg_id]}])["SecurityGroupRules"]
@@ -377,7 +377,7 @@ def build_report(mode, region, started, finished, results, metrics, infra):
         "schema_version": "1.0", "status": "MEASURED", "mode": mode, "region": region,
         "generated_at": utc_iso(finished), "started_at": utc_iso(started), "sample_size": n,
         "test_conditions": "Sequential runs against one aegis-target-sg; one change in flight at a time; remediator "
-                           "reserved concurrency 1; CloudTrail eventTime has 1 s granularity; client and AWS clocks "
+                           "concurrency unreserved (account quota 10); CloudTrail eventTime has 1 s granularity; client and AWS clocks "
                            "not synchronized. Observed prototype numbers, not an SLA.",
         "latency_ms": {"total": summarize(total), **{k: summarize([r["stages_ms"][k] for r in bench]) for k in stage_keys}},
         "invocations": {"cold": sum(1 for r in bench if r.get("cold_start") is True),

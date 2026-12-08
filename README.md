@@ -16,6 +16,7 @@ Aegis watches one Security Group (`aegis-target-sg`). If someone adds an ingress
 - [Benchmark methodology](#benchmark-methodology)
 - [Threat model](#threat-model)
 - [Public Function URL: abuse and cost exposure](#public-function-url-abuse-and-cost-exposure)
+- [Concurrency quota trade-off](#concurrency-quota-trade-off)
 - [Teardown and post-teardown verification](#teardown-and-post-teardown-verification)
 - [Prototype limitations](#prototype-limitations)
 - [Local verification and CI](#local-verification-and-ci)
@@ -32,7 +33,7 @@ Aegis watches one Security Group (`aegis-target-sg`). If someone adds an ingress
  EventBridge rule (pattern filtered on the exact sg-xxxxxxxx ID)
         │  retry 3x / 15 min ──── delivery failure ──► SQS aegis-eventbridge-dlq (14 d)
         ▼
- Lambda aegis-remediator (py3.12, 256 MB, 30 s, reserved concurrency 1)
+ Lambda aegis-remediator (py3.12, 256 MB, 30 s, concurrency unreserved*)
         │  async retries 2 ────── execution failure ─► SQS aegis-lambda-failure-dlq (14 d, on_failure destination)
         │  1. loop guard  2. lease (RECEIVED→ANALYZING)  3. load policy (fail closed)
         │  4. describe rules → evaluate → revoke by SecurityGroupRuleId → describe again (verify)
@@ -41,11 +42,13 @@ Aegis watches one Security Group (`aegis-target-sg`). If someone adds an ingress
         └─ GSI_Chronological (pk="INCIDENT", sk=detected_at#eventID, projects public fields only)
                  ▲
                  │ Query only (index ARN), Limit ≤ 20
- Lambda aegis-read-api (py3.12, 128 MB, 10 s, reserved concurrency 2) ◄── Function URL (AuthType NONE, CORS = Pages origin, GET)
+ Lambda aegis-read-api (py3.12, 128 MB, 10 s, concurrency unreserved*) ◄── Function URL (AuthType NONE, CORS = Pages origin, GET)
                  ▲
                  │ fetch (4 s timeout) → fallback docs/incidents_snapshot.json
  GitHub Pages dashboard (docs/)  [LIVE AWS API | OFFLINE SNAPSHOT badge]
 ```
+
+\* See [Concurrency quota trade-off](#concurrency-quota-trade-off).
 
 Only these AWS services are used: VPC Security Groups, S3, CloudTrail, EventBridge, Lambda, DynamoDB, SQS, CloudWatch Logs, AWS Budgets, and IAM. The stack creates **no** EC2 instances, NAT Gateways, KMS customer-managed keys, or GuardDuty detectors.
 
@@ -95,7 +98,7 @@ The states are `RECEIVED → ANALYZING → VERIFIED_REMEDIATED | NO_VIOLATION | 
 6. **Closed-loop verification.** The handler calls `describe_security_group_rules` again. If any offending rule is still present, it raises `RemediationVerificationError` and records `REMEDIATION_FAILED`. Otherwise the incident becomes `VERIFIED_REMEDIATED`.
 7. **Fencing.** Every terminal write is conditioned on `lease_owner = :current_owner AND status = ANALYZING`. A worker whose lease expired gets `LeaseLostError` and cannot overwrite a newer worker's result.
 
-`reserved_concurrent_executions = 1` serializes invocations to reduce races. The re-read and the lease fencing still handle concurrent changes made outside Aegis.
+The remediator's concurrency is currently unreserved (see [Concurrency quota trade-off](#concurrency-quota-trade-off)), so two events can be processed at the same time. Correctness does not depend on serialization: each incident is fenced by its lease, and each invocation re-reads live rules and treats already-revoked rules as success.
 
 **Forensic schema** (base table): `incident_id`, `pk`, `sk`, `policy_version`, `detected_at`, `remediated_at`, `event_delivery_ms`, `remediation_exec_ms`, `total_latency_ms`, `actor_arn`, `source_ip`, `api_event`, `offending_rule_id`, `offending_rule_summary`, `status`, `lease_owner`, `attempt_count`, `error_details`, and also `received_at`, `processing_started_at`, `lease_expires_at`, `last_attempt_at`, `request_id` (CloudTrail `requestID`, used by the benchmark for correlation), and `cold_start`. All times are UTC ISO-8601 with millisecond precision. `offending_rule_summary` masks non-public CIDRs as `<non-public-cidr>`.
 
@@ -134,8 +137,8 @@ Credentials come **only** from the pre-configured environment (`AWS_PROFILE`, or
    terraform show -no-color aegis.tfplan > plan.txt   # review every resource and IAM statement
    ```
    Stop here for explicit approval before `terraform apply aegis.tfplan`.
-   *Known deploy risk:* new AWS accounts often have a Lambda concurrency quota of 10. Reserving 1 + 2 would push unreserved concurrency below the required minimum of 10, and `apply` would fail with `InvalidParameterValueException`. Check with `aws lambda get-account-settings` (`ConcurrentExecutions` must be ≥ 13) and request a quota increase if needed.
-3. **Stage 4 (quick validation, after approval).** Run `python scripts/benchmark.py --mode quick --confirm`. This runs 5 functional tests and checks the infrastructure: DLQ retention, async retries and destination, reserved concurrency, the EventBridge DLQ, and the SG rule count.
+   Reserved concurrency is off by default. See [Concurrency quota trade-off](#concurrency-quota-trade-off).
+3. **Stage 4 (quick validation, after approval).** Run `python scripts/benchmark.py --mode quick --confirm`. This runs 5 functional tests and checks the infrastructure: DLQ retention, async retries and destination, the remediator's concurrency setting, the EventBridge DLQ, and the SG rule count.
 4. **Stage 5 (separate approval).** Run `python scripts/benchmark.py --mode full --confirm`, then publish the code and `docs/` artifacts to GitHub and enable Pages from `/docs`.
 
 ## DLQ replay procedures
@@ -196,24 +199,36 @@ Assets: the target SG's ingress posture, the integrity of the incident record, r
 |---|---|---|---|---|---|---|
 | T1 | Operator or compromised principal opens 22/3389 or all-traffic to the internet on `aegis-target-sg` | Exposure of admin ports | IAM hygiene outside Aegis | CloudTrail → EventBridge on exact SG ID | Rule revoked by ID, verified, `VERIFIED_REMEDIATED` | Exposure window = CloudTrail delivery + execution (seconds–minutes); a very fast attacker may connect in that window |
 | T2 | Remediator triggers on its own revoke (loop) | Wasted invocations, cost | Event pattern only matches Authorize/Modify, not Revoke | `SKIPPED_SELF` log line | n/a | An attacker who can assume the remediator role is also skipped (role is Lambda-only trust, `aws:SourceAccount` condition) |
-| T3 | Duplicate or out-of-order event delivery, concurrent retries | Double revoke, overwritten result | `eventID` key, conditional lease, fencing token on every terminal write, reserved concurrency 1 | `attempt_count`, `SKIPPED_DUPLICATE` logs | Expired leases reclaimable | Clock skew between Lambda instances affects lease expiry only by milliseconds |
+| T3 | Duplicate or out-of-order event delivery, concurrent retries | Double revoke, overwritten result | `eventID` key, conditional lease, fencing token on every terminal write, live re-read before each revoke | `attempt_count`, `SKIPPED_DUPLICATE` logs | Expired leases reclaimable | Clock skew between Lambda instances affects lease expiry only by milliseconds |
 | T4 | Policy file deleted, corrupted, or downgraded | Silent allow | Policy packaged in the zip (no runtime fetch); schema and version validated | `REMEDIATION_FAILED` + DLQ message | Fix policy, redeploy, replay DLQ | An attacker with `lambda:UpdateFunctionCode` can replace both code and policy; that permission must stay restricted |
 | T5 | Remediator role abused for wider damage | Changes to other SGs or data | Revoke limited to the target SG ARN; DynamoDB limited to one table; no wildcard write actions | CloudTrail | Rotate/disable role | `DescribeSecurityGroupRules` needs `*` (AWS limitation; read-only, region-scoped) |
 | T6 | Data leak via public dashboard/API | Exposes actor ARNs, IPs, internal errors | GSI projects public fields only; read role may only Query the index; handler whitelist; summary masks private CIDRs | Tests assert sensitive fields absent | n/a | Incident IDs, timings, and public-CIDR summaries are public by design |
-| T7 | Function URL abuse (flooding) | Cost, throttling of dashboard | Reserved concurrency 2, Limit ≤ 20, 10 s timeout, GET only, budget alerts | Budgets (delayed), CloudWatch Logs | Delete the Function URL (`terraform apply` with it removed) | See next section; CORS is not access control |
+| T7 | Function URL abuse (flooding) | Cost, throttling of dashboard | Account concurrency quota (10), Limit ≤ 20, 10 s timeout, GET only, budget alerts | Budgets (delayed), CloudWatch Logs | Delete the Function URL (`terraform apply` with it removed) | See next section; CORS is not access control |
 | T8 | EventBridge or Lambda outage or misconfiguration | Violation not remediated | Retry policies; two DLQs | DLQ depth; `REMEDIATION_FAILED` | DLQ replay runbook | No alarm on DLQ depth (CloudWatch alarms/SNS not in permitted services); check manually |
 | T9 | CloudTrail disabled/stopped by attacker | Blind spot | Trail is managed by Terraform | `StopLogging` is itself a CloudTrail event (not auto-remediated) | Re-apply Terraform | Aegis does not self-protect its trail |
 | T10 | Log tampering in S3 | Forensic loss | Block Public Access, BucketOwnerEnforced, TLS-only policy, versioning, log-file validation (digests) | `aws cloudtrail validate-logs` | Versioned objects (1 day) | 7-day expiry limits look-back; no Object Lock |
 | T11 | Change via a path the pattern misses (e.g. a new API, or `RevokeSecurityGroupEgress` + egress abuse, or SG replaced) | Unremediated exposure | Pattern covers Authorize/Modify ingress | Next matching event triggers a full re-read of all rules | Manual review | Egress rules and other SGs are out of scope |
-| T12 | Cost runaway | Bill above $0.50 | Bounded concurrency, 7-day retention, no costly services | ACTUAL + FORECASTED budget alerts | `terraform destroy` | Budgets are not caps; notifications can lag by hours |
+| T12 | Cost runaway | Bill above $0.50 | Account concurrency quota, 7-day retention, no costly services | ACTUAL + FORECASTED budget alerts | `terraform destroy` | Budgets are not caps; notifications can lag by hours |
 
 ## Public Function URL: abuse and cost exposure
 
 The read API is **unauthenticated** (`AuthType = NONE`) on purpose, so a static site can call it. CORS restricts which *browsers* may read responses, but it does **not** stop `curl` or bots from calling the URL directly. Exposure is bounded as follows:
-- **Concurrency.** `reserved_concurrent_executions = 2` limits it to 2 concurrent executions. Excess requests are throttled (HTTP 429), which costs nothing.
-- **Per-request cost.** 128 MB, a single `Query` with `Limit ≤ 20` on a small GSI, and typically less than 100 ms. A sustained flood of about 2 concurrent requests for a whole month could reach a few million requests: beyond the Lambda free tier but on the order of single-digit USD. The budget alerts fire in that case (with a delay).
+- **Concurrency.** Reserved concurrency is currently off, so a flood can use the whole account quota of 10 concurrent executions. Excess requests are throttled (HTTP 429, no cost). A flood can also throttle the remediator, because both share that quota. Once the quota is raised, set `read_api_reserved_concurrency = 2` to cap the API on its own.
+- **Per-request cost.** 128 MB, a single `Query` with `Limit ≤ 20` on a small GSI, and typically less than 100 ms. A sustained flood at the full 10-execution quota for a whole month could reach tens of millions of requests: beyond the Lambda free tier, on the order of tens of USD. The budget alerts fire in that case (with a delay).
 - **Data.** Only sanitized fields are served. There is no write path, and the role cannot write.
 - **Kill switch.** Remove `aws_lambda_function_url.read_api` (or `terraform destroy`). The dashboard degrades to **OFFLINE SNAPSHOT** automatically.
+
+## Concurrency quota trade-off
+
+The spec reserves 1 execution for the remediator and 2 for the read API. This account's Lambda concurrency quota is **10**, and AWS requires at least 10 executions to stay unreserved, so any reservation makes `terraform apply` fail with `InvalidParameterValueException`. Both reservations are therefore variables that default to `-1` (unreserved):
+
+| | Reserved (spec) | Unreserved (current) |
+|---|---|---|
+| Remediator | Serialized (1 at a time) | Parallel invocations possible; still safe through lease fencing and the live re-read |
+| Read API flood | Capped at 2 executions | Can use all 10 and throttle the remediator in the same account |
+| Worst-case cost | Single-digit USD per month | About 5x higher; budget alerts are still delayed |
+
+To restore the spec, request a quota increase (Service Quotas → AWS Lambda → *Concurrent executions*, code `L-B99A9384`, for example to 1000; it's free). Then set `remediator_reserved_concurrency = 1` and `read_api_reserved_concurrency = 2` and run `terraform apply`.
 
 ## Teardown and post-teardown verification
 

@@ -50,6 +50,7 @@ resource "aws_lambda_function" "remediator" {
   #checkov:skip=CKV_AWS_117:Not VPC-attached: a VPC would require a NAT gateway or endpoints (prohibited/costly).
   #checkov:skip=CKV_AWS_173:Environment holds only non-secret identifiers; KMS customer managed keys are prohibited.
   #checkov:skip=CKV_AWS_272:Code signing requires AWS Signer; out of scope for the prototype.
+  #checkov:skip=CKV_AWS_115:Reservation is configurable; unreserved by default because the account quota is 10 (see README).
   function_name                  = local.remediator_name
   description                    = "Revokes policy-violating ingress on aegis-target-sg"
   role                           = aws_iam_role.remediator.arn
@@ -59,7 +60,7 @@ resource "aws_lambda_function" "remediator" {
   source_code_hash               = data.archive_file.remediator.output_base64sha256
   memory_size                    = 256
   timeout                        = 30
-  reserved_concurrent_executions = 1
+  reserved_concurrent_executions = var.remediator_reserved_concurrency
   architectures                  = ["arm64"]
 
   environment {
@@ -97,6 +98,7 @@ resource "aws_lambda_function" "read_api" {
   #checkov:skip=CKV_AWS_117:Not VPC-attached: a VPC would require a NAT gateway or endpoints (prohibited/costly).
   #checkov:skip=CKV_AWS_173:Environment holds only non-secret identifiers; KMS customer managed keys are prohibited.
   #checkov:skip=CKV_AWS_272:Code signing requires AWS Signer; out of scope for the prototype.
+  #checkov:skip=CKV_AWS_115:Reservation is configurable; unreserved by default because the account quota is 10 (see README).
   function_name                  = local.read_api_name
   description                    = "Read-only sanitized incident feed for the GitHub Pages dashboard"
   role                           = aws_iam_role.read_api.arn
@@ -106,7 +108,7 @@ resource "aws_lambda_function" "read_api" {
   source_code_hash               = data.archive_file.read_api.output_base64sha256
   memory_size                    = 128
   timeout                        = 10
-  reserved_concurrent_executions = 2
+  reserved_concurrent_executions = var.read_api_reserved_concurrency
   architectures                  = ["arm64"]
 
   environment {
@@ -125,9 +127,9 @@ resource "aws_lambda_function" "read_api" {
 }
 
 # Public, unauthenticated by design (read-only sanitized data). Abuse/cost exposure is
-# bounded by reserved concurrency = 2 and Limit <= 20; see README "Function URL exposure".
+# bounded by Limit <= 20, the 10 s timeout and the account concurrency quota; see README.
 resource "aws_lambda_function_url" "read_api" {
-  #checkov:skip=CKV_AWS_258:Public read-only dashboard feed; exposure bounded by reserved concurrency and sanitized GSI projection.
+  #checkov:skip=CKV_AWS_258:Public read-only dashboard feed; exposure bounded by Limit <= 20 and sanitized GSI projection.
   function_name      = aws_lambda_function.read_api.function_name
   authorization_type = "NONE"
 
