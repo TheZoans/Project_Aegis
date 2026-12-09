@@ -1,5 +1,7 @@
 # Project Aegis v3: Policy-Driven AWS Self-Healing Security Prototype
 
+**[Explore the live dashboard](https://thezoans.github.io/Project_Aegis/)** — Try browser-only policy simulations and view the read-only incident feed, with an offline snapshot fallback.
+
 Aegis watches one Security Group (`aegis-target-sg`). If someone adds an ingress rule that breaks the declarative policy in [`policies/sg_rules.json`](policies/sg_rules.json), Aegis revokes that exact rule, confirms it is gone, and records the incident in DynamoDB. A sanitized, read-only dashboard on GitHub Pages ([`docs/`](docs/)) shows the incident log. When the live API can't be reached, the dashboard falls back to a committed offline snapshot.
 
 > **Prototype.** It is built for a single account and a single target group, at low volume and low cost. See [Prototype limitations](#prototype-limitations).
