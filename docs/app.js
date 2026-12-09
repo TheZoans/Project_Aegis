@@ -29,7 +29,10 @@
       // Prefer the current source policy; never replace an invalid policy with an older one.
       let data, source;
       try { data = await fetchJson(policyUrl); source = "Repository policy"; }
-      catch { data = await fetchJson("sg_rules.json"); source = "Committed policy mirror"; }
+      catch (error) {
+        if (error instanceof SyntaxError) throw new Error("Repository policy is not valid JSON.");
+        data = await fetchJson("sg_rules.json"); source = "Committed policy mirror";
+      }
       policy = engine.validate(data);
       $("policy-status").textContent = source + " · v" + policy.policy_version + " · " + policy.precedence + " · Loaded at page open";
       $("rule-inputs").disabled = false;
