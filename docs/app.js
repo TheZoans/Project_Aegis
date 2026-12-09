@@ -144,7 +144,8 @@
     if (!b || b.status !== "MEASURED" || !Number.isInteger(b.sample_size) || b.sample_size <= 0 || typeof b.region !== "string" || !b.region.trim()) return false;
     if (!b.latency_ms || !b.latency_ms.total || !b.rates || !Number.isFinite(b.rates.success) || b.rates.success < 0 || b.rates.success > 1) return false;
     const stages = Object.values(b.latency_ms);
-    return stages.length > 1 && stages.every(s => s && ["min", "p50", "p95", "max"].every(k => Number.isFinite(s[k])) && s.min <= s.p50 && s.p50 <= s.p95 && s.p95 <= s.max) && b.latency_ms.total.min >= 0;
+    const empty = s => s && s.n === 0 && ["min", "p50", "p95", "max"].every(k => s[k] === null);
+    return stages.length > 1 && stages.every(s => empty(s) || (s && Number.isInteger(s.n) && s.n > 0 && ["min", "p50", "p95", "max"].every(k => Number.isFinite(s[k])) && s.min <= s.p50 && s.p50 <= s.p95 && s.p95 <= s.max)) && (empty(b.latency_ms.total) || b.latency_ms.total.min >= 0);
   }
   function renderBenchmark(b) {
     if (!validBenchmark(b)) {
@@ -158,7 +159,7 @@
     $("b-n").textContent = "n=" + b.sample_size; $("b-region").textContent = b.region;
     $("b-p50").textContent = fmtMs(total.p50); $("b-p95").textContent = fmtMs(total.p95);
     $("b-success").textContent = (b.rates.success * 100).toFixed(1) + "%";
-    $("b-range").textContent = fmtMs(total.min) + " – " + fmtMs(total.max);
+    $("b-range").textContent = total.n ? fmtMs(total.min) + " – " + fmtMs(total.max) : "No latency samples";
     $("b-note").textContent = (b.test_conditions || "Observed prototype measurements, not an SLA.") + (b.generated_at ? " Report: " + b.generated_at + "." : "");
     const suites = b.suites && Object.values(b.suites);
     if (suites && suites.length && suites.every(s => Number.isInteger(s.n) && Number.isInteger(s.passed) && s.n >= 0 && s.passed >= 0 && s.passed <= s.n)) {
@@ -166,16 +167,22 @@
       $("suite-count").textContent = passed + "/" + count + " live validation / benchmark runs passed";
     }
     const labels = { api_to_cloudtrail: "API → CloudTrail", eventbridge_to_lambda: "EventBridge → Lambda", lambda_exec: "Lambda execution", cloudtrail_to_dynamodb_terminal: "CloudTrail → terminal record", api_to_dynamodb_observed: "API → observed record", api_to_verified_rule_removal: "API → verified removal" };
-    const stages = Object.entries(b.latency_ms).filter(([key]) => key !== "total"), max = Math.max(1, ...stages.map(([, stage]) => Math.abs(stage.p50)));
+    const stages = Object.entries(b.latency_ms).filter(([key]) => key !== "total"), max = Math.max(1, ...stages.map(([, stage]) => Math.abs(stage.p50 || 0)));
     for (const [key, stage] of stages) {
       const row = el("div", undefined, "stage-row" + (stage.p50 < 0 ? " negative" : ""));
-      const name = labels[key] || key.replaceAll("_", " "), meter = el("meter", undefined, "bar-track");
+      const name = labels[key] || key.replaceAll("_", " ");
+      if (stage.n === 0) {
+        row.append(el("span", name, "stage-name"), el("span", "No samples", "chart-note"), el("span", "—", "stage-number"));
+        $("stage-chart").append(row);
+        continue;
+      }
+      const meter = el("meter", undefined, "bar-track");
       meter.min = 0; meter.max = max; meter.value = Math.abs(stage.p50);
       meter.setAttribute("aria-label", name + ": " + stage.p50 + " milliseconds" + (stage.p50 < 0 ? " (negative clock offset)" : ""));
       row.append(el("span", name, "stage-name"), meter, el("span", stage.p50.toLocaleString("en-US", { maximumFractionDigits: 1 }) + " ms", "stage-number"));
       $("stage-chart").append(row);
     }
-    $("stage-chart").append(el("p", "Independent measurement windows, not additive stages. Negative API → CloudTrail values reflect clock skew and 1-second event timestamp precision; amber bars show their absolute magnitude.", "chart-note"));
+    $("stage-chart").append(el("p", "Independent measurement windows, not additive stages. Total outcome latency uses verified removal when present, otherwise incident-record observation (including allowed cases). Negative API → CloudTrail values reflect clock skew and 1-second event timestamp precision; amber bars show their absolute magnitude.", "chart-note"));
   }
 
   const architecture = [
