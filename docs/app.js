@@ -48,11 +48,12 @@
       ["Open IPv6 RDP", "tcp", "3389", "::/0"],
       ["Overlapping Port Range", "tcp", "20-25", "0.0.0.0/0"]
     ];
+    const withPrefix = cidr => cidr.includes("/") ? cidr : cidr + "/" + engine.network(cidr).bits;
     const exception = (policy.exceptions || []).find(exc => {
-      const candidate = engine.fromInput(exc.protocol, exc.from_port + "-" + exc.to_port, exc.cidr);
+      const candidate = engine.fromInput(exc.protocol, exc.from_port + "-" + exc.to_port, withPrefix(exc.cidr));
       return engine.evaluate(candidate, policy).exceptionIds.includes(exc.id);
     });
-    scenarios.push(exception ? ["Documented Exception Scenario", exception.protocol, exception.from_port === exception.to_port ? String(exception.from_port) : exception.from_port + "-" + exception.to_port, exception.cidr, exception.id] : ["Documented Exception Scenario", null, null, null, "No active, non-overridden exception"]);
+    scenarios.push(exception ? ["Documented Exception Scenario", exception.protocol, exception.from_port === exception.to_port ? String(exception.from_port) : exception.from_port + "-" + exception.to_port, withPrefix(exception.cidr), exception.id] : ["Documented Exception Scenario", null, null, null, "No active, non-overridden exception"]);
     scenarios.push(["Public HTTPS", "tcp", "443", "0.0.0.0/0"]);
     scenarios.forEach(([title, proto, ports, cidr, note], index) => {
       const button = el("button", undefined, "preset");
