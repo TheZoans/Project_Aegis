@@ -1,79 +1,34 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy"
-        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://*.on.aws; base-uri 'none'; form-action 'none'">
-  <meta name="referrer" content="no-referrer">
-  <title>Project Aegis v3 — Self-Healing Security Dashboard</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-<header>
-  <div>
-    <h1>Project Aegis v3</h1>
-    <p class="sub">Policy-driven self-healing for <code>aegis-target-sg</code> · read-only sanitized view</p>
-  </div>
-  <span id="source-badge" class="badge loading" role="status">CONNECTING…</span>
-</header>
-
-<main>
-  <h2>Benchmark</h2>
-  <div class="cards">
-    <div class="card"><div class="label">Sample size</div><div class="value" id="b-n">—</div></div>
-    <div class="card"><div class="label">Region</div><div class="value" id="b-region">—</div></div>
-    <div class="card"><div class="label">p50 latency</div><div class="value" id="b-p50">—</div></div>
-    <div class="card"><div class="label">p95 latency</div><div class="value" id="b-p95">—</div></div>
-    <div class="card"><div class="label">Max latency</div><div class="value" id="b-max">—</div></div>
-    <div class="card"><div class="label">Success rate</div><div class="value" id="b-success">—</div></div>
-  </div>
-  <p class="note" id="b-note">Observed prototype measurements, not an SLA.</p>
-
-  <h2>Architecture</h2>
-  <div class="panel">
-    <svg viewBox="0 0 980 260" width="100%" role="img" aria-label="Aegis architecture diagram">
-      <defs>
-        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0,0 L10,5 L0,10 z" fill="#58a6ff"/>
-        </marker>
-      </defs>
-      <rect class="box" x="10" y="40" width="140" height="56" rx="8"/><text x="80" y="64" text-anchor="middle">aegis-target-sg</text><text x="80" y="82" text-anchor="middle">ingress change</text>
-      <rect class="box" x="190" y="40" width="140" height="56" rx="8"/><text x="260" y="64" text-anchor="middle">CloudTrail</text><text x="260" y="82" text-anchor="middle">mgmt write events</text>
-      <rect class="box" x="370" y="40" width="140" height="56" rx="8"/><text x="440" y="64" text-anchor="middle">EventBridge rule</text><text x="440" y="82" text-anchor="middle">SG-ID filtered</text>
-      <rect class="box" x="550" y="40" width="160" height="56" rx="8"/><text x="630" y="64" text-anchor="middle">Remediator Lambda</text><text x="630" y="82" text-anchor="middle">policy + lease</text>
-      <rect class="box" x="760" y="40" width="200" height="56" rx="8"/><text x="860" y="64" text-anchor="middle">DynamoDB aegis-incidents</text><text x="860" y="82" text-anchor="middle">GSI_Chronological</text>
-      <rect class="box" x="370" y="170" width="140" height="56" rx="8"/><text x="440" y="194" text-anchor="middle">aegis-eventbridge</text><text x="440" y="212" text-anchor="middle">-dlq (SQS)</text>
-      <rect class="box" x="550" y="170" width="160" height="56" rx="8"/><text x="630" y="194" text-anchor="middle">aegis-lambda-</text><text x="630" y="212" text-anchor="middle">failure-dlq (SQS)</text>
-      <rect class="box" x="760" y="170" width="200" height="56" rx="8"/><text x="860" y="194" text-anchor="middle">Read API (Function URL)</text><text x="860" y="212" text-anchor="middle">GET only → this page</text>
-      <path class="arrow" d="M150,68 H186"/>
-      <path class="arrow" d="M330,68 H366"/>
-      <path class="arrow" d="M510,68 H546"/>
-      <path class="arrow" d="M710,68 H756"/>
-      <path class="arrow" d="M630,40 V18 H80 V36"/><text x="355" y="14" text-anchor="middle">revoke by SecurityGroupRuleId + verify</text>
-      <path class="arrow dlq" d="M440,96 V166"/>
-      <path class="arrow dlq" d="M630,96 V166"/>
-      <path class="arrow" d="M860,96 V166"/>
-    </svg>
-  </div>
-
-  <h2>Incident log</h2>
-  <div class="panel">
-    <table>
-      <thead>
-      <tr><th>Status</th><th>Detected (UTC)</th><th>Remediated (UTC)</th><th>Latency</th><th>API event</th><th>Rule summary</th><th>Policy</th><th>Incident</th></tr>
-      </thead>
-      <tbody id="incidents"><tr><td colspan="8">Loading…</td></tr></tbody>
-    </table>
-    <p class="note" id="i-note"></p>
-  </div>
-</main>
-
-<footer>
-  Sanitized public fields only: actor ARNs, source IPs, lease tokens and internal errors are never exposed.
-  Live data comes from a read-only Lambda Function URL; if it is unreachable the page falls back to a committed snapshot.
-</footer>
-<script src="config.js"></script>
-<script src="app.js"></script>
-</body>
-</html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://*.on.aws https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><meta name="description" content="Explore a policy-driven AWS security prototype: local rule evaluation, measured benchmarks, and a read-only incident feed.">
+<title>Project Aegis — Cloud Security Operations</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
+</head><body>
+<a class="skip-link" href="#main">Skip to dashboard</a>
+<aside class="sidebar" aria-label="Dashboard navigation">
+<a class="brand" href="#overview"><span class="brand-mark" aria-hidden="true">A</span><span>AEGIS<small>CLOUD DEFENSE</small></span></a>
+<p class="nav-caption">WORKSPACE</p><nav><a href="#overview">◈ &nbsp; Overview</a><a href="#simulator">⌘ &nbsp; Attack simulator</a><a href="#benchmarks">▥ &nbsp; Performance</a><a href="#architecture">◇ &nbsp; Architecture</a><a href="#incident-feed">≡ &nbsp; Incident feed</a></nav>
+<div class="sidebar-bottom"><span class="dot"></span> Single-account prototype<p>No write access from this dashboard.</p><a href="https://github.com/TheZoans/Project_Aegis" target="_blank" rel="noopener noreferrer">View source ↗</a></div></aside>
+<div class="workspace"><header class="topbar"><div><span class="muted">Workspace</span><span class="crumb">/</span>Security operations</div><span class="env-label">AWS · READ-ONLY</span></header>
+<main id="main">
+<section id="overview" class="hero"><div class="hero-copy"><p class="eyebrow"><span class="dot"></span> PROJECT AEGIS / SECURITY ENGINEERING</p><h1>Cloud misconfigurations.<br><span>Detected. Revoked. Verified.</span></h1>
+<p class="hero-description">Project Aegis detects accidental or malicious public firewall openings in AWS, such as SSH or RDP exposed to <code>0.0.0.0/0</code> or <code>::/0</code>. It automatically revokes policy violations using DynamoDB lease fencing and closed-loop verification.</p>
+<div class="hero-links"><a class="primary-link" href="#simulator">Explore the simulator ↗</a><a href="https://github.com/TheZoans/Project_Aegis" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://github.com/TheZoans/Project_Aegis/blob/main/README.md#threat-model" target="_blank" rel="noopener noreferrer">Threat model ↗</a></div></div>
+<div class="hero-visual" aria-hidden="true"><div class="orbit one"></div><div class="orbit two"></div><svg viewBox="0 0 120 140"><path d="M60 10 106 28v38c0 30-25 53-46 64C39 119 14 96 14 66V28Z"/><path class="check" d="m39 68 15 15 29-32"/></svg><span>POLICY-DRIVEN PROTECTION</span></div></section>
+<ol class="how-it-works" aria-label="How it works"><li><span>01</span><div><strong>Misconfiguration Detected</strong><small>CloudTrail captures an ingress change</small></div></li><li><span>02</span><div><strong>Policy &amp; Lease Evaluated</strong><small>Deny precedence + fenced ownership</small></div></li><li><span>03</span><div><strong>Rule Revoked &amp; Verified</strong><small>Exact rule removed, then rechecked</small></div></li></ol>
+<div class="stack-strip"><span class="strip-label">BUILT WITH</span><div class="stack-tags"><span>AWS</span><span>Terraform</span><span>Python 3.12</span><span>DynamoDB</span><span>AWS Lambda</span><span>GitHub Actions</span></div><div class="verification"><strong>100</strong> unit tests <span>·</span> <span id="suite-count">Live validation pending</span></div></div>
+<section id="simulator" class="section"><div class="section-heading"><div><p class="eyebrow">01 / INTERACTIVE LAB</p><h2>See the policy in action</h2><p>Test an opening. Understand the decision. Follow the response.</p></div><span class="badge simulation">BROWSER SIMULATION</span></div>
+<div class="notice"><span aria-hidden="true">ⓘ</span><p>Safe to explore. Scenarios are illustrative browser walkthroughs, never AWS actions. The live AWS API is strictly read-only and GET-only.</p></div>
+<div id="policy-status" class="policy-status" role="status">Loading the versioned policy…</div>
+<div class="lab-grid"><div class="panel scenario-panel"><div class="panel-heading"><h3>Preset attack scenarios</h3><span>SELECT A SCENARIO</span></div><div id="presets" class="presets"></div></div>
+<div class="panel tester-panel"><div class="panel-heading"><h3>Custom rule tester</h3><span class="badge local">LOCAL POLICY EVALUATION</span></div><form id="rule-form" novalidate><fieldset id="rule-inputs" disabled><div class="input-row"><label>Protocol<select id="protocol" name="protocol"><option value="tcp">TCP</option><option value="udp">UDP</option><option value="-1">All (-1)</option></select></label><label>Port or port range<input id="ports" name="ports" value="22" placeholder="22 or 20-25" autocomplete="off" inputmode="numeric" aria-describedby="port-hint"></label></div><small id="port-hint" class="muted">0–65535. Port range is ignored for All (-1).</small><label class="cidr-label">Source CIDR<input id="cidr" name="cidr" value="0.0.0.0/0" placeholder="0.0.0.0/0 or ::/0" autocomplete="off" spellcheck="false"></label><button class="primary-button" type="submit">Evaluate Rule <span aria-hidden="true">→</span></button></fieldset><p id="input-error" class="error-text" role="alert"></p></form></div></div>
+<div id="evaluation" class="panel evaluation" aria-live="polite" aria-atomic="true"><div class="empty-result"><span aria-hidden="true">⌁</span><div><h3>Your first investigation starts here</h3><p>Select a preset or evaluate your own rule to inspect the policy decision.</p></div></div></div>
+<div class="pipeline-panel"><div class="pipeline-heading"><h3>Simulated response pipeline</h3><span>ILLUSTRATIVE TIMING · NOT MEASURED AWS LATENCY</span></div><ol id="pipeline" class="pipeline"><li>CloudTrail</li><li>EventBridge</li><li>DynamoDB Lease</li><li>Lambda Revocation</li><li>Verified</li></ol><p id="pipeline-note" class="note">No scenario selected. Everything in this lab runs locally in your browser.</p></div></section>
+<section id="benchmarks" class="section"><div class="section-heading"><div><p class="eyebrow">02 / MEASURED EVIDENCE</p><h2>Real runs. Not promises.</h2><p>AWS measurements from the committed benchmark report, not the simulator.</p></div><span id="benchmark-badge" class="badge loading">LOADING EVIDENCE</span></div>
+<div class="metrics"><div class="metric"><span>Sample size</span><strong id="b-n">—</strong><small id="b-region">—</small></div><div class="metric"><span>Median / p50</span><strong id="b-p50">—</strong><small>API → outcome observed</small></div><div class="metric"><span>Tail / p95</span><strong id="b-p95">—</strong><small>API → outcome observed</small></div><div class="metric"><span>Success rate</span><strong id="b-success">—</strong><small>Benchmark suite only</small></div></div>
+<div class="panel benchmark-panel"><div><div class="panel-heading"><h3>Measured stage latencies</h3><span>p50 · MILLISECONDS</span></div><div id="stage-chart" class="stage-chart"></div></div><div class="benchmark-context"><span class="strip-label">OBSERVED RANGE</span><strong id="b-range">—</strong><p id="b-note">Benchmark pending.</p><a href="benchmark_results.json">Inspect raw measurements ↗</a></div></div></section>
+<section id="architecture" class="section"><div class="section-heading"><div><p class="eyebrow">03 / UNDER THE HOOD</p><h2>Defense, with a closed loop.</h2><p>Select a component to explore its job and failure handling.</p></div><a class="text-link" href="https://github.com/TheZoans/Project_Aegis/blob/main/README.md#architecture" target="_blank" rel="noopener noreferrer">Full architecture ↗</a></div><div class="panel architecture-panel"><div class="architecture-flow" id="architecture-nodes" role="group" aria-label="Architecture components"></div><div class="architecture-feedback">↶ Revoke by SecurityGroupRuleId → describe again to verify removal</div><div id="architecture-detail" class="architecture-detail" aria-live="polite"></div></div></section>
+<section id="incident-feed" class="section"><div class="section-heading"><div><p class="eyebrow">04 / ACTUAL INCIDENT FEED</p><h2>The operational record</h2><p>Sanitized incident records. Never mixed with browser simulations.</p></div><span id="source-badge" class="badge loading" role="status">CONNECTING…</span></div><div class="panel feed-panel"><div class="feed-toolbar"><div class="filter-pills" role="group" aria-label="Filter incidents"><button type="button" data-filter="All" aria-pressed="true">All</button><button type="button" data-filter="VERIFIED_REMEDIATED" aria-pressed="false">VERIFIED_REMEDIATED</button><button type="button" data-filter="NO_VIOLATION" aria-pressed="false">NO_VIOLATION</button><button type="button" data-filter="REMEDIATION_FAILED" aria-pressed="false">REMEDIATION_FAILED</button></div><button id="refresh-feed" class="secondary-button" type="button">↻ Refresh Live Feed</button></div><div class="table-scroll" tabindex="0" role="region" aria-label="Incident records, scroll horizontally for more fields"><table><caption class="sr-only">Newest incident records, up to twenty, filtered by status</caption><thead><tr><th scope="col">Status</th><th scope="col">Detected (UTC)</th><th scope="col">Remediated (UTC)</th><th scope="col">Latency</th><th scope="col">API event</th><th scope="col">Rule summary</th><th scope="col">Policy</th><th scope="col">Incident</th></tr></thead><tbody id="incidents"><tr><td colspan="8">Loading incident records…</td></tr></tbody></table></div><div class="feed-meta"><p id="i-note" role="status"></p><p id="last-updated">Awaiting first refresh</p></div></div></section>
+<footer><span class="footer-brand">AEGIS <span>/ CLOUD DEFENSE</span></span><p>Single account. Single region. Single target group. A security engineering prototype, not a production SLA.</p><p>Public fields only. Actor ARNs, source IPs, lease tokens and internal errors are never displayed.</p></footer>
+</main></div><script src="config.js"></script><script src="policy-engine.js"></script><script src="app.js"></script></body></html>

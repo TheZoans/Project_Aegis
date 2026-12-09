@@ -1,0 +1,50 @@
+{
+  "policy_version": "1.0.0",
+  "policy_name": "aegis-sg-ingress-baseline",
+  "description": "Declarative ingress policy for aegis-target-sg. Deny statements always win over exceptions (deny-overrides-allow).",
+  "precedence": "deny-overrides-allow",
+  "default_action": "allow",
+  "deny_rules": [
+    {
+      "id": "DENY-PUBLIC-ADMIN-PORTS",
+      "description": "Block SSH (22) and RDP (3389) from the whole IPv4/IPv6 internet, including any port range that overlaps them (e.g. 20-25).",
+      "protocols": ["tcp", "udp"],
+      "ports": [22, 3389],
+      "source_cidrs": ["0.0.0.0/0", "::/0"]
+    },
+    {
+      "id": "DENY-ALL-PROTOCOLS",
+      "description": "Block all-protocol (ip_protocol = -1) ingress from any CIDR source. All-traffic rules are never acceptable on the target group.",
+      "protocols": ["-1"],
+      "source_cidrs": ["*"]
+    }
+  ],
+  "exceptions": [
+    {
+      "id": "EXC-CORP-VPN-SSH",
+      "description": "Corporate VPN egress range may reach SSH for break-glass administration.",
+      "cidr": "203.0.113.0/24",
+      "protocol": "tcp",
+      "from_port": 22,
+      "to_port": 22,
+      "justification": "Break-glass admin access from the corporate VPN (RFC 5737 TEST-NET-3 placeholder; replace with the real range).",
+      "owner": "security-engineering",
+      "approved_by": "aegis-prototype-owner",
+      "ticket": "AEGIS-EXC-001",
+      "expires_at": "2027-12-31"
+    },
+    {
+      "id": "EXC-CORP-HTTPS",
+      "description": "Corporate range may reach HTTPS.",
+      "cidr": "198.51.100.0/24",
+      "protocol": "tcp",
+      "from_port": 443,
+      "to_port": 443,
+      "justification": "Internal dashboard testing from the office range (RFC 5737 TEST-NET-2 placeholder).",
+      "owner": "security-engineering",
+      "approved_by": "aegis-prototype-owner",
+      "ticket": "AEGIS-EXC-002",
+      "expires_at": "2027-12-31"
+    }
+  ]
+}
